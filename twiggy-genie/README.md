@@ -2,6 +2,12 @@
 
 Production-grade, ultra-low-latency full-stack AI food-ordering platform (**Twiggy Genie**) exposed over **Streamable HTTP MCP** (`rmcp`), backed by a **Rust Commerce + Guardrails Backend** (`Axum 0.8` + `libSQL/Turso` + `ArcSwap`) and a **Next.js 15 Streaming Web Agent UI** (`Vercel AI SDK` with Groq primary + Gemini Flash fallback).
 
+## Live Deployment
+
+- **Web App (Vercel):** https://frontend-pi-seven-39.vercel.app/
+- **Backend API & Health (Render):** https://acciojob-zxmr.onrender.com/health
+- **Streamable HTTP MCP Endpoint:** https://acciojob-zxmr.onrender.com/mcp
+
 ## Repository Layout
 
 ```text
