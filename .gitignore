@@ -1,0 +1,23 @@
+# Secrets & environment files
+.env
+.env.local
+.env.*.local
+**/.env
+**/.env.local
+**/.env.*.local
+!**/.env.example
+
+# Rust build artifacts
+**/target/
+
+# Node / Next.js artifacts
+**/node_modules/
+**/.next/
+**/out/
+
+# Local databases & temp files
+*.db
+*.db-wal
+*.db-shm
+**/.tmp/
+eval_results.json

@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0b0d12;
+  --panel: #121621;
+  --border: #23293a;
+  --accent: #f97316;
+  --terminal-font: "JetBrainsMono Nerd Font Mono", "JetBrains Mono", var(--font-jetbrains-mono), Consolas, "Courier New", monospace;
+}
+
+@theme inline {
+  --font-sans: var(--terminal-font);
+  --font-mono: var(--terminal-font);
+}
+
+html,
+body,
+input,
+button,
+select,
+textarea,
+code,
+pre {
+  font-family: var(--terminal-font);
+}
+
+body {
+  background: var(--bg);
+  color: #f3f4f6;
+}
