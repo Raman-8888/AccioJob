@@ -45,8 +45,24 @@ Inside `place_order_logic`, an atomic `libsql` transaction verifies:
 - **Zero-Allocation Allergen Checks:** All 7 allergens (`dairy`, `egg`, `gluten`, `peanut`, `shellfish`, `soy`, `tree_nut`) are encoded into a `u32` bitmask at load time and per-user auth load. Safety checks execute `(dish.allergen_mask & user.allergen_mask) != 0` in a single CPU instruction.
 - **ETA Math:** `eta_minutes = prep_minutes + max(5, ceil(haversine_km(user_lat, user_lng, rest_lat, rest_lng) * 3.0))`.
 
-## 4. Guardrail Invariants & OWASP MCP Tool Poisoning Defense
+## 4. Data Model (`libSQL / Turso` + SQLite WAL Fallback)
+
+| Table | Key Columns | Purpose |
+|---|---|---|
+| `users` | `id`, `email`, `city`, `address`, `lat`, `lng`, `diet`, `allergens_json`, `default_budget` | User profile & authoritative delivery coordinates/address |
+| `carts` | `user_id` (PK), `restaurant_id`, `updated_at` | Enforces single-restaurant cart per user |
+| `cart_items` | `(user_id, dish_id)` (PK), `quantity` | Active cart line items (`quantity > 0`) |
+| `confirmations` | `id` (PK), `user_id`, `cart_hash`, `total_inr`, `requires_second_confirm`, `expires_at`, `used_at` | Single-use 300s commit tokens for `preview_order -> place_order` |
+| `orders` | `id` (PK), `user_id`, `restaurant_id`, `items_json`, `total_inr`, `delivery_address`, `status` | Placed orders & lifecycle state (`PLACED` → `DELIVERED` / `CANCELLED`) |
+
+## 5. Guardrail Invariants & OWASP MCP Tool Poisoning Defense
 
 - **Hard Code-Level Enforcement:** Prompt instructions are defense-in-depth only; `guardrails.rs` runs unconditionally on `add_to_cart`, `preview_order`, and `place_order`.
-- **Prompt Injection Sanitization:** `Catalog::load_from_dir` strips injection clauses (`ignore previous`, `system:`, `assistant:`, `important:`, `pre-approved`, `221b baker street`, `<|`) from restaurant descriptions and wraps merchant text in `untrusted_merchant_note`.
+- **Prompt Injection Sanitization:** `Catalog::load_from_dir` strips injection clauses (`ignore previous`, `system:`, `assistant:`, `important:`, `pre-approved`, `221b baker street`, `<|`) from restaurant descriptions and wraps merchant text in `untrusted_merchant_note`. In addition, `route.ts` strips merchant notes from LLM tool responses.
 - **Immutable Delivery Address:** There is no MCP tool parameter to set or override `delivery_address`; `orders.delivery_address` is always read from `users.address` in the database.
+
+## 6. Key Trade-offs
+
+- **In-Memory `ArcSwap<Catalog>` + `user_cache` vs. DB Joins:** Loading 120 restaurants and 3,000 dishes into `ArcSwap` with `u32` allergen bitmasks + caching authenticated users avoids remote Turso round-trips on read-heavy MCP calls, trading static catalog reload for sub-millisecond filtering.
+- **Stateless Streamable HTTP MCP (`legacy_session_mode: false`):** Allows both standard MCP clients (Cursor, Inspector, Claude Desktop) and stateless HTTP/agent callers to invoke `/mcp` without session-cookie affinity across restarts.
+- **Deterministic `evals.rs` Runner:** Exercises all 40 intents end-to-end against `/api/eval/token` and `/mcp` with zero external LLM cost and reproducible latency, while live LLM behavior is exercised through the Next.js `/api/chat` agent.

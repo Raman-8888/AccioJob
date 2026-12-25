@@ -52,6 +52,35 @@ docker run -p 8080:8080 \
   twiggy-genie-backend
 ```
 
+## Environment Variables (`.env.example`)
+
+- **Backend:** Copy [backend/.env.example](backend/.env.example) to `backend/.env` (`PORT`, `DATA_DIR`, `DATABASE_PATH`, `JWT_SECRET`, and optional `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN`).
+- **Frontend:** Copy [frontend/.env.example](frontend/.env.example) to `frontend/.env.local` (`BACKEND_URL`, `NEXT_PUBLIC_BACKEND_URL`, and `GROQ_API_KEY` or `GEMINI_API_KEY`).
+
+## Test Logins & Personas
+
+- **Standard Auth:** `POST /api/auth/signup` and `POST /api/auth/login` (email + password, returns `{ "token", "user" }`).
+- **Grader / Instant Test Personas:** `POST /api/eval/token` creates an isolated user for any `{ diet, allergens, city, budget }`. The Web UI header also includes 4 one-click test personas:
+  1. `Bengaluru · Veg · No Peanut` (`budget: 500`)
+  2. `Mumbai · Jain · No Gluten` (`budget: 600`)
+  3. `Chennai · NonVeg · No Shellfish` (`budget: 800`)
+  4. `Pune · Veg · Office` (`budget: 3000`, triggers `> ₹2,000` high-value gate)
+
+## Feature Status
+
+| Feature | Status | Notes |
+|---|---|---|
+| Streamable HTTP MCP (`/mcp`) | Done | `rmcp` server with all 8 typed tools + per-user Bearer auth |
+| Hard Guardrails (`guardrails.rs`) | Done | Allergen bitmasks, diet rules, closed restaurants, `> ₹2,000` double confirm, prompt-injection sanitization |
+| Commerce API + SSE Tracking | Done | REST endpoints, Haversine ETA, 8s order simulator, `/api/orders/{id}/stream` |
+| Streaming Web UI (`frontend/`) | Done | Tool-call trace cards with ms latency, Confirm/Cancel chips, live cart & SSE stepper, Hinglish support |
+| 40-Intent Eval Harness (`evals.rs`) | Done | 97.5% (39/40) success, 0 constraint violations, 120 ms p50 |
+
+## AI Usage Log
+
+- **Runtime Agent Models:** Gemini (`gemini-3.5-flash-lite`) and Groq (`llama-3.3-70b-versatile`) for tool-calling chat orchestration.
+- **Development Assistance:** Used Antigravity AI coding assistant for repository scaffolding, Rust/Next.js implementation, integration tests, and documentation; all tests and evals were executed and verified locally.
+
 ## Grader Eval Token Endpoint
 
 ```bash
